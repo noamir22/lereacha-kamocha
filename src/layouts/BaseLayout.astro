@@ -1,0 +1,82 @@
+---
+import '@fontsource/heebo/400.css';
+import '@fontsource/heebo/500.css';
+import '@fontsource/heebo/700.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { absUrl, imageSrc, withBase, type SiteSettings } from '../lib/site';
+import type { TreeNode } from '../lib/tree';
+
+interface Props {
+  /** Page title without the site name. Omit on the home page. */
+  title?: string;
+  description?: string;
+  /** Decoded route of this page (e.g. "/אודות/"). Omit on 404 to skip canonical/og:url. */
+  route?: string;
+  /** Cover / share image path ('/uploads/x.jpg' or absolute URL). Falls back to settings.ogImage. */
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  settings: SiteSettings;
+  roots: TreeNode[];
+  currentRoute: string;
+}
+
+const {
+  title,
+  description,
+  route,
+  ogImage,
+  ogImageAlt,
+  ogType = 'website',
+  noindex = false,
+  settings,
+  roots,
+  currentRoute,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | ${settings.siteTitle}` : settings.siteTitle;
+const metaDescription = (description ?? '').trim() || settings.siteDescription;
+const canonical = !noindex ? absUrl(route ?? currentRoute) : undefined;
+const rawImage = (ogImage ?? '').trim() || (settings.ogImage ?? '').trim();
+const ogImageAbs = rawImage
+  ? /^https?:\/\//i.test(rawImage)
+    ? rawImage
+    : absUrl(imageSrc(rawImage) ?? rawImage)
+  : undefined;
+const imageAlt = (ogImageAlt ?? '').trim() || settings.siteTitle;
+---
+
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={metaDescription} />
+    {noindex ? <meta name="robots" content="noindex, follow" /> : canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:site_name" content={settings.siteTitle} />
+    <meta property="og:locale" content="he_IL" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title ?? settings.siteTitle} />
+    <meta property="og:description" content={metaDescription} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogImageAbs && <meta property="og:image" content={ogImageAbs} />}
+    {ogImageAbs && <meta property="og:image:alt" content={imageAlt} />}
+    <meta name="twitter:card" content={ogImageAbs ? 'summary_large_image' : 'summary'} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#115e59" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    {!noindex && <link rel="sitemap" type="application/xml" href={withBase('/sitemap-index.xml')} />}
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <a href="#main-content" class="skip-link">דלג לתוכן הראשי</a>
+    <Header settings={settings} roots={roots} currentRoute={currentRoute} />
+    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+      <slot />
+    </main>
+    <Footer settings={settings} roots={roots} />
+  </body>
+</html>

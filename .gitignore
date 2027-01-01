@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+dist/
+.astro/
+
+# Local test / build scratch
+tests/.tmp/
+playwright-report/
+test-results/
+*.log
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# Local environment files (never commit secrets — the repository is public)
+.env
+.env.*

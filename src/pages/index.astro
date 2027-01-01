@@ -1,0 +1,103 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageCard from '../components/PageCard.astro';
+import { getSettings, imageSrc, withBase } from '../lib/site';
+import { getRecentPages, getTree } from '../lib/tree';
+
+const settings = await getSettings();
+const tree = await getTree();
+const homeEntry = (await getCollection('home'))[0];
+const home = homeEntry?.data;
+const { Content } = homeEntry ? await render(homeEntry) : { Content: undefined };
+
+const title = (home?.title ?? '').trim() || 'ברוכים הבאים';
+const subtitle = (home?.subtitle ?? '').trim();
+const heroSrc = imageSrc(home?.heroImage);
+const recent = getRecentPages(tree, 6);
+const firstCategory = tree.roots[0];
+---
+
+<BaseLayout
+  settings={settings}
+  roots={tree.roots}
+  currentRoute="/"
+  description={subtitle || settings.siteDescription}
+  ogImage={heroSrc ?? undefined}
+  ogImageAlt={home?.heroAlt}
+>
+  <section class="relative overflow-hidden border-b border-teal-100 bg-gradient-to-bl from-teal-50 via-white to-amber-50">
+    <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-14">
+      <div class={heroSrc ? '' : 'lg:col-span-2 lg:max-w-3xl'}>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-stone-900 sm:text-4xl lg:text-5xl">
+          {title}
+        </h1>
+        {subtitle && <p class="mt-4 text-lg leading-relaxed text-stone-700 sm:text-xl">{subtitle}</p>}
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a href={withBase('/contact/')} class="btn-primary">יצירת קשר</a>
+          {
+            firstCategory && (
+              <a href={withBase(firstCategory.route)} class="btn-secondary">
+                {firstCategory.label}
+              </a>
+            )
+          }
+        </div>
+      </div>
+      {
+        heroSrc && (
+          <div class="relative">
+            <img
+              src={heroSrc}
+              alt={home?.heroAlt ?? ''}
+              width="1600"
+              height="900"
+              fetchpriority="high"
+              decoding="async"
+              class="aspect-video w-full rounded-2xl border border-white/60 object-cover shadow-xl"
+            />
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    {
+      Content && (
+        <section aria-label="תוכן עמוד הבית" class="max-w-3xl">
+          <div class="prose prose-stone prose-headings:scroll-mt-24 max-w-none prose-a:font-medium prose-a:text-teal-800 prose-img:rounded-2xl lg:prose-lg">
+            <Content />
+          </div>
+        </section>
+      )
+    }
+
+    {
+      recent.length > 0 && (
+        <section aria-labelledby="recent-heading" class="mt-16">
+          <div class="mb-6 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="recent-heading" class="section-title">
+                עדכונים ודפים אחרונים
+              </h2>
+              <p class="mt-1 text-stone-600">הדפים המפורסמים עם תאריך, מהחדש לישן.</p>
+            </div>
+          </div>
+          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {recent.map((node) => (
+              <PageCard
+                href={node.route}
+                title={node.label}
+                summary={node.summary}
+                date={node.date}
+                cover={node.cover}
+                coverAlt={node.coverAlt}
+              />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>

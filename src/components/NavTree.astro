@@ -1,0 +1,47 @@
+---
+import type { TreeNode } from '../lib/tree';
+import { withBase } from '../lib/site';
+import NavTree from './NavTree.astro';
+
+interface Props {
+  nodes: TreeNode[];
+  currentRoute: string;
+}
+
+const { nodes, currentRoute } = Astro.props;
+---
+
+<ul class="space-y-1">
+  {
+    nodes.map((node) => {
+      const isActive = node.route === currentRoute;
+      const inPath = currentRoute.startsWith(node.route);
+      const hasChildren = node.children.length > 0;
+      return (
+        <li>
+          {hasChildren ? (
+            <details open={inPath}>
+              <summary class="tree-summary flex items-center gap-1 rounded-lg">
+                <span class="tree-chevron h-6 w-6 items-center justify-center text-stone-500" aria-hidden="true">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 6l-6 6 6 6" />
+                  </svg>
+                </span>
+                <a href={withBase(node.route)} class="drawer-link min-w-0 flex-1" aria-current={isActive ? 'page' : undefined}>
+                  {node.label}
+                </a>
+              </summary>
+              <div class="ms-3 mt-1 border-s-2 border-stone-200 ps-2">
+                <NavTree nodes={node.children} currentRoute={currentRoute} />
+              </div>
+            </details>
+          ) : (
+            <a href={withBase(node.route)} class="drawer-link" aria-current={isActive ? 'page' : undefined}>
+              {node.label}
+            </a>
+          )}
+        </li>
+      );
+    })
+  }
+</ul>

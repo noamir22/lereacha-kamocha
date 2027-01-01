@@ -1,0 +1,45 @@
+---
+import type { SiteSettings } from '../lib/site';
+import type { TreeNode } from '../lib/tree';
+import { withBase } from '../lib/site';
+
+interface Props {
+  settings: SiteSettings;
+  roots: TreeNode[];
+}
+
+const { settings, roots } = Astro.props;
+const accessibility = (settings.accessibilityUrl ?? '').trim();
+const accessibilityExternal = accessibility !== '' && /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(accessibility);
+---
+
+<footer id="site-footer" class="site-footer mt-20 bg-stone-900 text-stone-200">
+  <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.4fr_1fr]">
+    <div class="space-y-3">
+      <p class="text-lg font-bold text-white">{settings.siteTitle}</p>
+      {settings.footerText && <p class="max-w-prose text-sm leading-relaxed text-stone-300">{settings.footerText}</p>}
+    </div>
+
+    <nav aria-label="קישורים בתחתית העמוד">
+      <p class="mb-2 text-sm font-bold text-stone-400">ניווט מהיר</p>
+      <ul class="flex flex-wrap gap-x-5 gap-y-1">
+        <li><a class="footer-link" href={withBase('/')}>בית</a></li>
+        {roots.map((node) => <li><a class="footer-link" href={withBase(node.route)}>{node.label}</a></li>)}
+        <li><a class="footer-link" href={withBase('/contact/')}>יצירת קשר</a></li>
+        {
+          accessibility && (
+            <li>
+              <a
+                class="footer-link"
+                href={accessibilityExternal ? accessibility : withBase(accessibility)}
+                {...(accessibilityExternal ? { rel: 'noopener noreferrer' } : {})}
+              >
+                הצהרת נגישות
+              </a>
+            </li>
+          )
+        }
+      </ul>
+    </nav>
+  </div>
+</footer>

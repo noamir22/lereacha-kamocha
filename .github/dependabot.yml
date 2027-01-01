@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # Weekly npm updates. Versions in package.json are pinned exactly, so Dependabot
+  # opens a PR per update; merge only after the build + crawl checks pass.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Keeps the SHA-pinned GitHub Actions in .github/workflows up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

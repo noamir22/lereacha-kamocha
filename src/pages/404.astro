@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSettings, withBase } from '../lib/site';
+import { getTree } from '../lib/tree';
+
+const settings = await getSettings();
+const tree = await getTree();
+---
+
+<BaseLayout settings={settings} roots={tree.roots} currentRoute="/404/" noindex>
+  <div class="mx-auto flex max-w-2xl flex-col items-center px-4 py-20 text-center sm:px-6 sm:py-28">
+    <p class="text-7xl font-bold tracking-tight text-teal-800 sm:text-8xl" aria-hidden="true">404</p>
+    <h1 class="mt-4 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">הדף שחיפשתם לא נמצא</h1>
+    <p class="mt-4 max-w-prose text-lg leading-relaxed text-stone-700">
+      ייתכן שהכתובת שונתה, שהדף הוסר או שהייתה שגיאת הקלדה. אפשר לחזור לעמוד הבית, לחפש את המידע דרך התפריט, או לפנות אלינו ישירות.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href={withBase('/')} class="btn-primary">חזרה לעמוד הבית</a>
+      <a href={withBase('/contact/')} class="btn-secondary">יצירת קשר</a>
+    </div>
+  </div>
+</BaseLayout>

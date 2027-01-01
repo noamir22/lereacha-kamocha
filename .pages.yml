@@ -1,0 +1,201 @@
+# Pages CMS configuration for the Hebrew RTL site.
+# Verified against https://pagescms.org/docs/reference/ and the field/collection docs (checked 2027-01-01).
+# The editor UI is Hebrew: every field has a Hebrew label and a short Hebrew explanation.
+# `site.path` ("Open page" links) is intentionally NOT configured: nested Hebrew tree paths
+# do not fit the one-segment token rules reliably, so we omit it rather than mislead.
+
+media:
+  label: תמונות ומדיה
+  input: public/uploads
+  output: /uploads
+  rename: random
+  extensions: [jpg, jpeg, png, webp]
+  maxsize: 5MB
+
+settings:
+  content:
+    merge: true # keep frontmatter keys that are not described below (no silent data loss)
+  commit:
+    identity: user # commits show the name of the editor who saved
+
+content:
+  - name: pages
+    label: עמודים וקטגוריות
+    type: collection
+    path: src/content/pages
+    subfolders: true
+    filename: '{primary}/index.md'
+    view:
+      layout: tree
+      checkChildren: true
+      node:
+        filename: index.md
+    fields:
+      - name: title
+        label: כותרת העמוד
+        type: string
+        required: true
+        options:
+          maxlength: 80
+        description: 'הכותרת שמופיעה בראש העמוד, בתפריט ובכרטיסייה (עד 80 תווים). שדה חובה. שינוי הכותרת לא משנה את כתובת העמוד.'
+      - name: summary
+        label: תקציר קצר לכרטיסייה ולחיפוש
+        type: string
+        options:
+          maxlength: 200
+        description: 'משפט או שניים (עד 200 תווים) שמופיעים בכרטיסייה של העמוד, מתחת לכותרת ובראש העמוד. משמש גם כתיאור של העמוד בתוצאות החיפוש בגוגל.'
+      - name: date
+        label: תאריך פרסום
+        type: date
+        description: 'אפשר להשאיר ריק. עמודים עם תאריך מופיעים בכרטיסיית "עדכונים ודפים אחרונים" בעמוד הבית, מהחדש לישן.'
+      - name: order
+        label: סדר בתפריט (מספר נמוך מופיע ראשון)
+        type: number
+        description: 'קובע את הסדר בתפריט ובכרטיסיות. מספר נמוך מופיע קודם (1, 2, 3...). אם משאירים ריק, הסדר הוא לפי א״ב של הכותרת. אפשר גם להשאיר ריק.'
+      - name: draft
+        label: טיוטה (לא יפורסם באתר)
+        type: boolean
+        default: false
+        description: 'כשהמתג דלוק, העמוד לא יופיע באתר בכלל: לא בתפריט, לא בכרטיסיות, לא במפת האתר ואפשר לא למצוא אותו בכתובת שלו. כבו את המתג ושמרו כדי לפרסם (תוך דקה או שתיים).'
+      - name: cover
+        label: תמונת שער
+        type: image
+        options:
+          rename: random
+          extensions: [jpg, jpeg, png, webp]
+          maxsize: 5MB
+        description: 'תמונה שמופיעה בראש העמוד ובכרטיסייה שלו. מומלץ יחס 16:9, עד 1MB (מותר להעלות עד 5MB). לפני ההעלאה מומלץ להסיר מיקום (GPS) מהתמונה בטלפון.'
+      - name: coverAlt
+        label: תיאור קצר לתמונה (לנגישות)
+        type: string
+        options:
+          maxlength: 150
+        description: 'מה רואים בתמונה, במשפט קצר — לקוראי מסך ולמי שהתמונה לא נטענת. לא כותבים כאן את שם הקובץ. אם התמונה דקורטיבית אפשר להשאיר ריק.'
+      - name: body
+        label: תוכן
+        type: rich-text
+        options:
+          rename: random
+          extensions: [jpg, jpeg, png, webp]
+          maxsize: 5MB
+          html:
+            embeds: false
+        description: 'גוף העמוד. כותרות בתוך התוכן מתחילות מרמה 2 (##), כי כותרת העמוד היא כבר כותרת ראשית. אין להדביק קוד HTML, סקריפטים או iframe. לקישור לעמוד אחר באתר כותבים נתיב מלא שמתחיל ב-/ (למשל ‎/contact/‎), לא קישור לקובץ ‎.md.'
+
+  - name: home
+    label: עמוד הבית
+    type: file
+    path: src/content/site/home.md
+    operations:
+      delete: false
+    fields:
+      - name: title
+        label: כותרת ראשית
+        type: string
+        options:
+          maxlength: 80
+        description: 'הכותרת הגדולה בראש עמוד הבית. אם משאירים ריק יוצג "ברוכים הבאים".'
+      - name: subtitle
+        label: כותרת משנה
+        type: text
+        description: 'משפט או שניים מתחת לכותרת הראשית שמסבירים למי האתר מיועד ומה אפשר למצוא בו.'
+      - name: heroImage
+        label: תמונה ראשית
+        type: image
+        options:
+          rename: random
+          extensions: [jpg, jpeg, png, webp]
+          maxsize: 5MB
+        description: 'התמונה הגדולה בעמוד הבית. מומלץ רוחב עד 1600px, JPG/WebP, עד 1MB (מותר להעלות עד 5MB). לפני ההעלאה מומלץ להסיר מיקום (GPS) מהתמונה בטלפון.'
+      - name: heroAlt
+        label: תיאור קצר לתמונה (לנגישות)
+        type: string
+        options:
+          maxlength: 150
+        description: 'מה רואים בתמונה הראשית, במשפט קצר — לקוראי מסך ולמי שהתמונה לא נטענת. לא כותבים כאן את שם הקובץ.'
+      - name: body
+        label: תוכן
+        type: rich-text
+        options:
+          rename: random
+          extensions: [jpg, jpeg, png, webp]
+          maxsize: 5MB
+          html:
+            embeds: false
+        description: 'הטקסט שמופיע מתחת לאזור הפתיחה בעמוד הבית. כותרות מתחילות מרמה 2 (##). אין להדביק קוד HTML או סקריפטים.'
+
+  - name: contact
+    label: יצירת קשר
+    type: file
+    path: src/content/site/contact.md
+    operations:
+      delete: false
+    fields:
+      - name: title
+        label: כותרת העמוד
+        type: string
+        options:
+          maxlength: 80
+        description: 'הכותרת בראש עמוד יצירת הקשר. ברירת המחדל: "יצירת קשר".'
+      - name: email
+        label: אימייל
+        type: string
+        description: 'כתובת אימייל ליצירת קשר, למשל info@example.org. היא תוצג כלינק לשליחת מייל. אם משאירים ריק, הכרטיסייה לא תוצג.'
+      - name: email2
+        label: אימייל נוסף
+        type: string
+        description: 'כתובת אימייל שנייה ליצירת קשר. היא תוצג ככרטיסייה נוספת עם לינק לשליחת מייל. אם משאירים ריק, הכרטיסייה לא תוצג.'
+      - name: phone
+        label: 'טלפון (פורמט ישראלי, למשל 050-123-4567)'
+        type: string
+        description: 'מספר טלפון ישראלי, למשל 050-123-4567 או 03-123-4567. הוא יהפוך לינק חיוג (tel) ויוצג משמאל לימין. אם משאירים ריק, הכרטיסייה לא תוצג.'
+      - name: address
+        label: כתובת
+        type: string
+        description: 'כתובת פיזית, למשל רחוב הדוגמה 1, עיר הדוגמה. אם משאירים ריק, הכרטיסייה לא תוצג.'
+      - name: body
+        label: תוכן
+        type: rich-text
+        options:
+          rename: random
+          extensions: [jpg, jpeg, png, webp]
+          maxsize: 5MB
+          html:
+            embeds: false
+        description: 'טקסט נוסף שמופיע מתחת לכרטיסיות יצירת הקשר (למשל שעות מענה). אין להדביק קוד HTML או סקריפטים.'
+
+  - name: settings
+    label: הגדרות אתר
+    type: file
+    path: src/content/site/settings.md
+    operations:
+      delete: false
+    fields:
+      - name: siteTitle
+        label: שם האתר
+        type: string
+        options:
+          maxlength: 60
+        description: 'השם שמופיע בראש כל עמוד, בתפריט, בכרטיסיות השיתוף ובכותרת הלשונית של הדפדפן.'
+      - name: siteDescription
+        label: תיאור קצר לאתר
+        type: string
+        options:
+          maxlength: 200
+        description: 'משפט אחד או שניים שמתארים את האתר. משמש כתיאור ברירת המחדל של עמודים שאין להם תקציר משלהם.'
+      - name: footerText
+        label: טקסט בתחתית האתר
+        type: text
+        description: 'טקסט שמופיע בתחתית כל עמוד (למשל פרטי הארגון ושנת ההקמה). אפשר להשאיר ריק.'
+      - name: ogImage
+        label: תמונה לשיתוף
+        type: image
+        options:
+          rename: random
+          extensions: [jpg, jpeg, png, webp]
+          maxsize: 5MB
+        description: 'תמונת ברירת מחדל שמופיעה כשמשתפים עמוד ברשתות חברתיות ובוואטסאפ. מומלץ 1200x630 פיקסלים, JPG או WebP עד 1MB. אם משאירים ריק, השיתוף יוצג בלי תמונה.'
+      - name: accessibilityUrl
+        label: קישור להצהרת נגישות
+        type: string
+        description: 'כתובת מלאה של עמוד הצהרת הנגישות (https://...), או נתיב פנימי באתר שמתחיל ב-/ (למשל ‎/accessibility/‎). אם משאירים ריק, הקישור לא יופיע בתחתית האתר.'

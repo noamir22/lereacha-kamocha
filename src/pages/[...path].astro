@@ -1,0 +1,140 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import PageCard from '../components/PageCard.astro';
+import { getSettings, imageSrc, withBase } from '../lib/site';
+import { getCrumbs, getTree, type TreeNode } from '../lib/tree';
+import { formatDateHe, isoDate } from '../lib/format';
+
+export async function getStaticPaths() {
+  const tree = await getTree();
+  return tree.flat
+    .filter((node) => node.page != null || node.children.length > 0)
+    .map((node) => ({ params: { path: node.key }, props: { key: node.key } }));
+}
+
+interface Props {
+  key: string;
+}
+
+const { key } = Astro.props;
+const settings = await getSettings();
+const tree = await getTree();
+const node = tree.byKey.get(key) as TreeNode | undefined;
+
+if (!node) {
+  throw new Error(`route-guard: no published page for key "${key}"`);
+}
+
+const page = node.page;
+const { Content } = page ? await render(page) : { Content: undefined };
+
+const title = node.label;
+const summary = (node.summary ?? '').trim();
+const date = node.date;
+const coverSrc = imageSrc(node.cover);
+const coverAlt = (node.coverAlt ?? '').trim();
+const nodeCrumbs = getCrumbs(tree, node.key);
+// Breadcrumbs always start at the home page, then the ancestors, then this page (unlinked).
+const crumbs = [{ label: 'בית', href: '/' }, ...nodeCrumbs];
+const currentRoute = node.route;
+const children = node.children;
+const isFolderOnly = node.isFolderOnly;
+const parentCrumb = nodeCrumbs.length > 1 ? nodeCrumbs[nodeCrumbs.length - 2] : undefined;
+const description = summary || (isFolderOnly ? `הדפים בתיקייה ${title}` : settings.siteDescription);
+---
+
+<BaseLayout
+  settings={settings}
+  roots={tree.roots}
+  currentRoute={currentRoute}
+  title={title}
+  description={description}
+  route={currentRoute}
+  ogImage={coverSrc ?? undefined}
+  ogImageAlt={coverAlt || undefined}
+  ogType={date ? 'article' : 'website'}
+>
+  <article class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+    <Breadcrumbs crumbs={crumbs} />
+
+    <header class="max-w-3xl">
+      {
+        date && (
+          <p class="mb-2 text-sm font-medium text-stone-600">
+            <time datetime={isoDate(date)}>{formatDateHe(date)}</time>
+          </p>
+        )
+      }
+      <h1 class="text-3xl font-bold leading-tight tracking-tight text-stone-900 sm:text-4xl lg:text-5xl">{title}</h1>
+      {summary && <p class="mt-4 text-lg leading-relaxed text-stone-700 sm:text-xl">{summary}</p>}
+    </header>
+
+    {
+      coverSrc && (
+        <figure class="mt-8 max-w-4xl">
+          <img
+            src={coverSrc}
+            alt={coverAlt}
+            width="1280"
+            height="720"
+            decoding="async"
+            class="aspect-video w-full rounded-2xl border border-stone-200 object-cover shadow-sm"
+          />
+        </figure>
+      )
+    }
+
+    {
+      Content && (
+        <div class="prose prose-stone mt-10 max-w-3xl prose-headings:scroll-mt-24 prose-a:font-medium prose-a:text-teal-800 prose-img:rounded-2xl lg:prose-lg">
+          <Content />
+        </div>
+      )
+    }
+
+    {
+      isFolderOnly && children.length > 0 && (
+        <p class="mt-8 max-w-3xl rounded-2xl border border-teal-100 bg-teal-50/70 p-5 leading-relaxed text-stone-800">
+          עדיין לא נכתב תוכן לעמוד התיקייה הזה, אבל הדפים שבתוכו זמינים כאן למטה — אפשר להגיע אליהם גם דרך התפריט.
+        </p>
+      )
+    }
+
+    {
+      children.length > 0 && (
+        <section aria-labelledby="children-heading" class="mt-14 border-t border-stone-200 pt-10">
+          <h2 id="children-heading" class="section-title">
+            {node.depth === 1 ? `נושאים ב${title}` : 'דפים נוספים כאן'}
+          </h2>
+          <p class="mt-1 text-stone-600">כל הדפים והקטגוריות שנמצאים בתוך {title}.</p>
+          <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {children.map((child) => (
+              <PageCard
+                href={child.route}
+                title={child.label}
+                summary={child.summary}
+                date={child.date}
+                cover={child.cover}
+                coverAlt={child.coverAlt}
+              />
+            ))}
+          </div>
+          {
+            parentCrumb?.href && (
+              <p class="mt-8">
+                <a href={withBase(parentCrumb.href)} class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-medium text-teal-800 hover:underline hover:underline-offset-4">
+                  <svg class="h-4 w-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                  חזרה אל {parentCrumb.label}
+                </a>
+              </p>
+            )
+          }
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>

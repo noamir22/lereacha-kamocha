@@ -1,0 +1,123 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deployment at a time; never cancel a deployment that is already running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure GitHub Pages (origin + base_path)
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (npm ci)
+        run: npm ci
+
+      # `npm run build` runs the postbuild crawl of dist/ (scripts/crawl-dist.mjs), so a
+      # missing image, broken internal link or a URL missing the base path fails here.
+      - name: Build and crawl dist/
+        run: npm run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  notify-failure:
+    name: Open or update publish-failure issue
+    needs: [build, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SITE_OWNER: ${{ vars.SITE_OWNER }}
+      BUILD_RESULT: ${{ needs.build.result }}
+      DEPLOY_RESULT: ${{ needs.deploy.result }}
+    steps:
+      - name: Open or update the failure issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            // Opens one issue labelled "publish-failure" (or comments on the open one) and
+            // mentions the owner. Pages CMS does not tell editors that a deployment failed,
+            // and GitHub does not reliably email the right person for app-authored commits.
+            const label = 'publish-failure';
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const mention = (process.env.SITE_OWNER || owner).trim().replace(/^@+/, '') || owner;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const title = 'פרסום האתר נכשל — נדרשת בדיקה (Publish failure)';
+            const body = [
+              `@${mention} פרסום האתר נכשל, והאתר הישן ממשיך להופיע כפי שהיה.`,
+              '',
+              `- קישור לריצה שנכשלה: ${runUrl}`,
+              `- תוצאת שלב הבנייה (build): ${process.env.BUILD_RESULT || 'unknown'}`,
+              `- תוצאת שלב הפרסום (deploy): ${process.env.DEPLOY_RESULT || 'unknown'}`,
+              '',
+              'מה עושים: נכנסים לקישור, פותחים את השלב האדום וקוראים את ההודעה (בדרך כלל שגיאת YAML, או שם עמוד כפול/שמור). מתקנים ב-Pages CMS או מחזירים את השינוי ב-GitHub (Revert), ואז מריצים שוב את ה-workflow. המדריך המלא נמצא ב-README, בקטע \"מה עושים כשהפרסום נכשל\".',
+            ].join('\n');
+
+            const { data: openIssues } = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: label,
+              per_page: 30,
+            });
+            const existing = openIssues.find((issue) => issue.title === title) ?? openIssues[0];
+            if (existing) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+              core.info(`Commented on existing publish-failure issue #${existing.number}`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body,
+                labels: [label],
+              });
+              core.info(`Opened publish-failure issue #${created.number}`);
+            }
